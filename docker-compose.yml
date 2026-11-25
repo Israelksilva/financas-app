@@ -1,0 +1,18 @@
+# Rodar:   cp .env.example .env   (preencha JWT_SECRET)
+#          docker compose up -d --build
+# Backup:  docker compose exec app npm run backup
+services:
+  app:
+    build: .
+    image: financas-app
+    restart: unless-stopped
+    ports:
+      - "${HOST_PORT:-3333}:3333"
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?Defina JWT_SECRET no arquivo .env}
+      TRUST_PROXY: ${TRUST_PROXY:-}
+    volumes:
+      - financas-data:/data
+
+volumes:
+  financas-data:

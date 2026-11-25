@@ -1,0 +1,35 @@
+# Deploy no Fly.io (uma máquina + volume para o SQLite).
+#   fly launch --no-deploy --copy-config     (escolha um nome único para o app)
+#   fly volumes create financas_data --size 1
+#   fly secrets set JWT_SECRET=$(openssl rand -hex 32)
+#   fly deploy
+app = "financas-app"          # troque por um nome único
+primary_region = "gru"         # São Paulo
+
+[build]
+
+[env]
+  PORT = "3333"
+  TRUST_PROXY = "1"
+
+[[mounts]]
+  source = "financas_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 3333
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/api/health"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "10s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"

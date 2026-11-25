@@ -1,0 +1,3 @@
+# O entrypoint roda no Linux: precisa de LF mesmo se o repositório for clonado no Windows.
+*.sh text eol=lf
+Dockerfile text eol=lf
