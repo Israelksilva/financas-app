@@ -1,5 +1,9 @@
 # Finanças — controle financeiro full stack
 
+**Demonstração:** https://israelksilva.github.io/financas-app/ (roda no navegador, sem servidor; os dados ficam só no seu aparelho).
+
+Para atualizar a demonstração: `npm run build -w web -- --mode demo` e publique `web/dist` na branch `gh-pages`.
+
 **Stack:** React + TypeScript + Vite + Recharts (web) · Node 22.18+ + Express + SQLite nativo (`node:sqlite`) (API) · JWT.
 Sem dependências nativas para compilar. O TypeScript do servidor roda direto no Node, sem etapa de build. Docker é opcional.
 
