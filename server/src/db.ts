@@ -135,6 +135,7 @@ function addColumn(table: string, column: string, ddl: string) {
   if (!cols.some((c) => c.name === column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${ddl}`);
 }
 
+addColumn('users', 'token_version', 'INTEGER NOT NULL DEFAULT 0'); // trocar a senha encerra as outras sessões
 addColumn('transactions', 'recurrence_id', 'INTEGER REFERENCES recurrences(id) ON DELETE SET NULL');
 addColumn('transactions', 'account_id', 'INTEGER REFERENCES accounts(id)');
 addColumn('recurrences', 'account_id', 'INTEGER REFERENCES accounts(id)');

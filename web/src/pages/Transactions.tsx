@@ -80,19 +80,19 @@ export default function TransactionsPage({ month }: { month: string }) {
             action={!filtered && <button className="btn primary" onClick={() => setEditing('new')}><Plus size={16} />Nova transação</button>}
           />
         ) : (
-          <table>
+          <table className="cards-sm">
             <thead>
               <tr><th>Data</th><th>Descrição</th><th>Categoria</th><th className="hide-sm">Conta</th><th className="right">Valor</th><th /></tr>
             </thead>
             <tbody>
               {list.map((t) => (
                 <tr key={t.id}>
-                  <td className="num muted">{dateBR(t.date)}</td>
-                  <td style={{ fontWeight: 500 }}>
+                  <td className="num muted c-date">{dateBR(t.date)}</td>
+                  <td className="c-desc" style={{ fontWeight: 500 }}>
                     {t.description}
                     {t.recurrenceId && <Repeat size={13} className="recur" aria-label="Recorrente" />}
                   </td>
-                  <td>
+                  <td className="c-cat">
                     {t.categoryName
                       ? <span className="pill"><span className="dot" style={{ background: t.categoryColor ?? undefined }} />{t.categoryName}</span>
                       : <span className="muted">—</span>}
@@ -103,10 +103,10 @@ export default function TransactionsPage({ month }: { month: string }) {
                       {t.accountName ?? '—'}
                     </span>
                   </td>
-                  <td className={`right num amount ${t.type === 'income' ? 'in' : ''}`}>
+                  <td className={`right num amount c-value ${t.type === 'income' ? 'in' : ''}`}>
                     {t.type === 'income' ? '+' : '−'} {money(t.amount)}
                   </td>
-                  <td className="right actions">
+                  <td className="right actions c-actions">
                     <button className="btn subtle sm icon" onClick={() => setEditing(t)} aria-label="Editar" title="Editar"><Pencil size={15} /></button>
                     <button className="btn subtle sm icon danger" onClick={() => remove(t)} aria-label="Excluir" title="Excluir"><Trash2 size={15} /></button>
                   </td>

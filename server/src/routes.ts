@@ -41,7 +41,7 @@ router.post('/auth/login', (req, res) => {
   if (!user || !bcrypt.compareSync(body.password, user.password_hash)) {
     return res.status(401).json({ error: 'E-mail ou senha inválidos' });
   }
-  res.json({ token: signToken(user.id), user: { id: user.id, name: user.name, email: user.email } });
+  res.json({ token: signToken(user.id, user.token_version), user: { id: user.id, name: user.name, email: user.email } });
 });
 
 router.use(requireAuth);
@@ -56,6 +56,31 @@ router.get('/me', (req, res) => {
   const user = db.prepare('SELECT id, name, email FROM users WHERE id = ?').get(uid(req));
   if (!user) return res.status(404).json({ error: 'Usuário não encontrado' });
   res.json(user);
+});
+
+// Senha errada responde 400 (e não 401) para a tela não encerrar a sessão.
+const passwordMatches = (userId: number, password: string) => {
+  const row = db.prepare('SELECT password_hash FROM users WHERE id = ?').get(userId) as any;
+  return !!row && bcrypt.compareSync(password, row.password_hash);
+};
+
+router.put('/me/password', (req, res) => {
+  const body = parse(z.object({ currentPassword: z.string(), newPassword: z.string().min(6, 'mínimo de 6 caracteres') }), req.body, res);
+  if (!body) return;
+  const userId = uid(req);
+  if (!passwordMatches(userId, body.currentPassword)) return res.status(400).json({ error: 'Senha atual incorreta' });
+  db.prepare('UPDATE users SET password_hash = ?, token_version = token_version + 1 WHERE id = ?').run(bcrypt.hashSync(body.newPassword, 10), userId);
+  const { token_version } = db.prepare('SELECT token_version FROM users WHERE id = ?').get(userId) as any;
+  res.json({ token: signToken(userId, token_version) });
+});
+
+/** Exclui a conta e, em cascata, todos os dados do usuário. */
+router.delete('/me', (req, res) => {
+  const body = parse(z.object({ password: z.string() }), req.body, res);
+  if (!body) return;
+  if (!passwordMatches(uid(req), body.password)) return res.status(400).json({ error: 'Senha incorreta' });
+  db.prepare('DELETE FROM users WHERE id = ?').run(uid(req));
+  res.status(204).end();
 });
 
 /* ───────────── Categorias ───────────── */

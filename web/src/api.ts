@@ -127,6 +127,8 @@ export const api = {
   register: (b: { name: string; email: string; password: string }) => request<{ token: string; user: User }>('/auth/register', json('POST', b)),
   login: (b: { email: string; password: string }) => request<{ token: string; user: User }>('/auth/login', json('POST', b)),
   me: () => request<User>('/me'),
+  changePassword: (b: { currentPassword: string; newPassword: string }) => request<{ token: string }>('/me/password', json('PUT', b)),
+  deleteMe: (password: string) => request<void>('/me', json('DELETE', { password })),
 
   categories: () => request<Category[]>('/categories'),
   createCategory: (b: Omit<Category, 'id'>) => request<Category>('/categories', json('POST', b)),

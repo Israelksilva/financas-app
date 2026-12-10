@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { ArrowLeftRight, FileUp, LayoutDashboard, LogOut, Menu, Repeat, Tags, Target, Wallet, type LucideIcon } from 'lucide-react';
+import { ArrowLeftRight, FileUp, LayoutDashboard, LogOut, Menu, Repeat, Tags, Target, UserCog, Wallet, type LucideIcon } from 'lucide-react';
 import { api, getToken, setToken, setUnauthorizedHandler, type User } from './api';
 import { currentMonth } from './format';
 import { Brand, MonthPicker, PageHeader, Skeleton } from './components/ui';
@@ -13,8 +13,9 @@ const RecurrencesPage = lazy(() => import('./pages/Recurrences'));
 const AccountsPage = lazy(() => import('./pages/Accounts'));
 const ImportPage = lazy(() => import('./pages/Import'));
 const GoalsPage = lazy(() => import('./pages/Goals'));
+const ProfilePage = lazy(() => import('./pages/Profile'));
 
-type Tab = 'dashboard' | 'transactions' | 'accounts' | 'import' | 'recurrences' | 'categories' | 'goals';
+type Tab = 'dashboard' | 'transactions' | 'accounts' | 'import' | 'recurrences' | 'categories' | 'goals' | 'profile';
 
 const PAGES: Record<Tab, { label: string; icon: LucideIcon; title: string; subtitle: string; monthly?: boolean }> = {
   dashboard: { label: 'Visão geral', icon: LayoutDashboard, title: 'Visão geral', subtitle: 'Resumo das suas finanças no mês', monthly: true },
@@ -24,12 +25,13 @@ const PAGES: Record<Tab, { label: string; icon: LucideIcon; title: string; subti
   recurrences: { label: 'Recorrentes', icon: Repeat, title: 'Recorrentes', subtitle: 'Lançamentos fixos que se repetem automaticamente' },
   categories: { label: 'Orçamentos', icon: Tags, title: 'Categorias e orçamentos', subtitle: 'Limites de gasto por categoria', monthly: true },
   import: { label: 'Importar extrato', icon: FileUp, title: 'Importar extrato', subtitle: 'Traga lançamentos de arquivos OFX ou CSV do seu banco' },
+  profile: { label: 'Minha conta', icon: UserCog, title: 'Minha conta', subtitle: 'Senha e exclusão dos seus dados' },
 };
 
 const NAV: { section: string; items: Tab[] }[] = [
   { section: 'Geral', items: ['dashboard', 'transactions', 'accounts'] },
   { section: 'Planejamento', items: ['goals', 'categories', 'recurrences'] },
-  { section: 'Ferramentas', items: ['import'] },
+  { section: 'Ferramentas', items: ['import', 'profile'] },
 ];
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join('');
@@ -37,7 +39,7 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
 // A tela aberta fica no endereço (#/metas…): recarregar e o botão voltar funcionam.
 const SLUGS: Record<Tab, string> = {
   dashboard: '', transactions: 'transacoes', accounts: 'contas', goals: 'metas',
-  categories: 'orcamentos', recurrences: 'recorrentes', import: 'importar',
+  categories: 'orcamentos', recurrences: 'recorrentes', import: 'importar', profile: 'perfil',
 };
 const tabFromHash = (): Tab => {
   const slug = window.location.hash.replace(/^#\/?/, '');
@@ -123,6 +125,7 @@ export default function App() {
             {tab === 'accounts' && <AccountsPage />}
             {tab === 'import' && <ImportPage />}
             {tab === 'goals' && <GoalsPage />}
+            {tab === 'profile' && <ProfilePage user={user} onDeleted={logout} />}
             {tab === 'recurrences' && <RecurrencesPage />}
             {tab === 'categories' && <CategoriesPage month={month} />}
           </Suspense>
