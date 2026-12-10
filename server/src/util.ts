@@ -1,12 +1,26 @@
 import type { Request, Response } from 'express';
 import { z } from 'zod';
-import { db } from './db.ts';
+import { db, todayISO, toCents } from './db.ts';
 import type { AuthRequest } from './auth.ts';
 
 export const uid = (req: Request) => (req as AuthRequest).userId;
 export const monthRe = /^\d{4}-(0[1-9]|1[0-2])$/;
 export const dateRe = /^\d{4}-\d{2}-\d{2}$/;
-export const currentMonth = () => new Date().toISOString().slice(0, 7);
+export const currentMonth = () => todayISO().slice(0, 7);
+
+/** Data que existe no calendário (recusa 31/02, mês 13…), entre 1970 e 2100. */
+export function isValidDate(value: string) {
+  if (!dateRe.test(value)) return false;
+  const [y, m, d] = value.split('-').map(Number);
+  if (y < 1970 || y > 2100) return false;
+  return new Date(Date.UTC(y, m - 1, d)).toISOString().slice(0, 10) === value;
+}
+
+export const dateSchema = z.string().refine(isValidDate, 'data inválida');
+
+const MAX_AMOUNT = 1_000_000_000; // R$ 1 bilhão: mantém os centavos exatos nas somas
+/** Valor positivo que vale pelo menos 1 centavo. */
+export const moneySchema = z.number().max(MAX_AMOUNT, 'valor alto demais').refine((v) => toCents(v) > 0, 'informe um valor maior que zero');
 
 export function parse<T>(schema: z.ZodType<T>, data: unknown, res: Response): T | null {
   const r = schema.safeParse(data);
@@ -17,10 +31,12 @@ export function parse<T>(schema: z.ZodType<T>, data: unknown, res: Response): T 
   return r.data;
 }
 
-export function ensureCategory(userId: number, categoryId: number | null | undefined, res: Response) {
+/** A categoria precisa ser do usuário e do mesmo tipo (entrada/saída) do lançamento. */
+export function ensureCategory(userId: number, categoryId: number | null | undefined, type: 'income' | 'expense', res: Response) {
   if (categoryId == null) return true;
-  if (db.prepare('SELECT 1 FROM categories WHERE id = ? AND user_id = ?').get(categoryId, userId)) return true;
-  res.status(400).json({ error: 'Categoria inválida' });
+  const row = db.prepare('SELECT type FROM categories WHERE id = ? AND user_id = ?').get(categoryId, userId) as { type: string } | undefined;
+  if (row?.type === type) return true;
+  res.status(400).json({ error: row ? 'A categoria não combina com o tipo (entrada ou saída)' : 'Categoria inválida' });
   return false;
 }
 

@@ -3,7 +3,7 @@ import { api, type Account, type Category, type Recurrence } from '../api';
 import { FREQUENCY_LABEL, dateBR, money, parseMoney } from '../format';
 import TransactionModal from '../components/TransactionModal';
 import { CalendarClock, Pause, Pencil, PiggyBank, Play, Plus, Repeat, Trash2, TrendingDown, TrendingUp, X } from 'lucide-react';
-import { EmptyState, StatCard, useFeedback } from '../components/ui';
+import { EmptyState, StatCard, useFeedback, useEscape } from '../components/ui';
 
 /** Valor equivalente por mês, para o resumo. */
 const perMonth = (r: Recurrence) => (r.frequency === 'weekly' ? (r.amount * 52) / 12 : r.frequency === 'yearly' ? r.amount / 12 : r.amount);
@@ -107,6 +107,7 @@ export default function RecurrencesPage() {
 function EditRecurrenceModal({ recurrence: r, categories, onClose, onSaved }: {
   recurrence: Recurrence; categories: Category[]; onClose: () => void; onSaved: () => void;
 }) {
+  useEscape(onClose);
   const [description, setDescription] = useState(r.description);
   const [amount, setAmount] = useState(r.amount.toFixed(2).replace('.', ','));
   const [categoryId, setCategoryId] = useState<number | ''>(r.categoryId ?? '');

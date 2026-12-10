@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { CreditCard, Download, Landmark, Pencil, Plus, Receipt, Repeat, Search, Trash2 } from 'lucide-react';
 import { api, type Account, type Category, type Transaction, type TxFilters } from '../api';
 import { dateBR, money } from '../format';
@@ -13,8 +13,12 @@ export default function TransactionsPage({ month }: { month: string }) {
   const [editing, setEditing] = useState<Transaction | 'new' | null>(null);
   const { confirm, toast } = useFeedback();
 
+  const latest = useRef(0);
   const load = useCallback(() => {
-    api.transactions({ ...filters, month }).then(setItems).catch((e) => toast(e.message, 'error'));
+    const id = ++latest.current; // descarta respostas de filtros antigos
+    api.transactions({ ...filters, month })
+      .then((list) => { if (id === latest.current) setItems(list); })
+      .catch((e) => toast(e.message, 'error'));
   }, [filters, month, toast]);
 
   useEffect(() => { api.categories().then(setCategories); api.accounts().then(setAccounts); }, []);
@@ -26,8 +30,12 @@ export default function TransactionsPage({ month }: { month: string }) {
   const remove = async (t: Transaction) => {
     const ok = await confirm({ title: 'Excluir transação?', message: <>“{t.description}” de {money(t.amount)} será removida permanentemente.</>, confirmLabel: 'Excluir' });
     if (!ok) return;
-    await api.deleteTransaction(t.id);
-    toast('Transação excluída');
+    try {
+      await api.deleteTransaction(t.id);
+      toast('Transação excluída');
+    } catch (e) {
+      toast((e as Error).message, 'error');
+    }
     load();
   };
 

@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { AlertCircle, ArrowDownLeft, ArrowUpRight, CreditCard, Repeat, X } from 'lucide-react';
 import { api, type Account, type Category, type Frequency, type Transaction, type TxType } from '../api';
 import { FREQUENCY_LABEL, invoiceMonthOf, monthLabel, parseMoney, today } from '../format';
+import { useEscape } from './ui';
 
 interface Props {
   categories: Category[];
@@ -12,6 +13,7 @@ interface Props {
 }
 
 export default function TransactionModal({ categories, initial, onClose, onSaved, defaultRepeat = false }: Props) {
+  useEscape(onClose);
   const [type, setType] = useState<TxType>(initial?.type ?? 'expense');
   const [amount, setAmount] = useState(initial ? initial.amount.toFixed(2).replace('.', ',') : '');
   const [description, setDescription] = useState(initial?.description ?? '');

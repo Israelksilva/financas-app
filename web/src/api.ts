@@ -130,6 +130,7 @@ export const api = {
 
   categories: () => request<Category[]>('/categories'),
   createCategory: (b: Omit<Category, 'id'>) => request<Category>('/categories', json('POST', b)),
+  updateCategory: ({ id, ...b }: Category) => request<Category>(`/categories/${id}`, json('PUT', b)),
   deleteCategory: (id: number) => request<void>(`/categories/${id}`, { method: 'DELETE' }),
 
   transactions: (f: TxFilters) => request<Transaction[]>(`/transactions${qs({ ...f })}`),

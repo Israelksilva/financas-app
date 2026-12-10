@@ -551,3 +551,8 @@ details.card summary { cursor: pointer; font-weight: 550; }
   .toast { min-width: 0; max-width: none; }
   .hide-sm { display: none; }
 }
+
+/* edição de categoria na própria lista */
+.cat-edit { display: flex; align-items: center; gap: 6px; width: 100%; }
+.cat-edit input:not([type='color']) { flex: 1; padding: 5px 10px; }
+.cat-edit input[type='color'] { height: 32px; width: 36px; }

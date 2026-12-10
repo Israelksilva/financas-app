@@ -19,9 +19,13 @@ export default function DashboardPage({ month, onNavigate }: { month: string; on
 
   useEffect(() => {
     setError(''); setData(null); setRecent(null); setBudgets(null);
-    api.dashboard(month).then(setData).catch((e) => setError(e.message));
-    api.transactions({ month }).then((t) => setRecent(t.slice(0, 6)));
-    api.budgets(month).then((b) => setBudgets([...b].sort((a, z) => z.percent - a.percent).slice(0, 5)));
+    // Ao trocar de mês rápido, a resposta do mês anterior não pode sobrescrever a atual.
+    let current = true;
+    const fail = (e: Error) => { if (current) setError(e.message); };
+    api.dashboard(month).then((d) => { if (current) setData(d); }).catch(fail);
+    api.transactions({ month }).then((t) => { if (current) setRecent(t.slice(0, 6)); }).catch(fail);
+    api.budgets(month).then((b) => { if (current) setBudgets([...b].sort((a, z) => z.percent - a.percent).slice(0, 5)); }).catch(fail);
+    return () => { current = false; };
   }, [month]);
 
   if (error) return <div className="error"><CircleAlert size={16} />{error}</div>;

@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { db, toCents, fromCents, todayISO } from './db.ts';
-import { uid, parse, ensureAccount, monthRe, dateRe, addMonths, dayIn, addDays } from './util.ts';
+import { uid, parse, ensureAccount, monthRe, dateSchema, moneySchema, addMonths, dayIn, addDays } from './util.ts';
 
 export const accountsRouter = Router();
 
@@ -91,11 +91,11 @@ const getAccount = (userId: number, id: number) =>
 /* ───────────── Rotas: contas ───────────── */
 
 const accountSchema = z.object({
-  name: z.string().trim().min(1),
+  name: z.string().trim().min(1).max(60),
   kind: z.enum(['checking', 'savings', 'wallet', 'investment', 'credit_card']),
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/).default('#4f46e5'),
-  initialBalance: z.number().default(0),
-  creditLimit: z.number().positive().nullable().optional(),
+  initialBalance: z.number().min(-1_000_000_000).max(1_000_000_000).default(0),
+  creditLimit: moneySchema.nullable().optional(),
   closingDay: z.number().int().min(1).max(31).nullable().optional(),
   dueDay: z.number().int().min(1).max(31).nullable().optional(),
   archived: z.boolean().default(false),
@@ -182,9 +182,9 @@ accountsRouter.get('/accounts/:id/invoice', (req, res) => {
 const transferSchema = z.object({
   fromAccountId: z.number().int(),
   toAccountId: z.number().int(),
-  amount: z.number().positive(),
-  date: z.string().regex(dateRe),
-  description: z.string().trim().default(''),
+  amount: moneySchema,
+  date: dateSchema,
+  description: z.string().trim().max(200).default(''),
   invoiceMonth: z.string().regex(monthRe).nullable().optional(),
 }).refine((t) => t.fromAccountId !== t.toAccountId, { message: 'Escolha contas diferentes', path: ['toAccountId'] });
 

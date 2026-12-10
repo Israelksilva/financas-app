@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { db, seedDefaultCategories, seedDefaultAccount, toCents, fromCents, materializeRecurrences, occurrenceDate, todayISO, type Frequency } from './db.ts';
 import { signToken, requireAuth } from './auth.ts';
-import { uid, parse, ensureCategory, ensureAccount, monthRe, dateRe, currentMonth, addMonths } from './util.ts';
+import { uid, parse, ensureCategory, ensureAccount, monthRe, currentMonth, dateSchema, moneySchema, addMonths } from './util.ts';
 import { accountsRouter } from './accounts.ts';
 import { importsRouter } from './imports.ts';
 import { goalsRouter } from './goals.ts';
@@ -61,7 +61,7 @@ router.get('/me', (req, res) => {
 /* ───────────── Categorias ───────────── */
 
 const categorySchema = z.object({
-  name: z.string().trim().min(1),
+  name: z.string().trim().min(1).max(60),
   type: z.enum(['income', 'expense']),
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/).default('#64748b'),
 });
@@ -80,6 +80,10 @@ router.post('/categories', (req, res) => {
 router.put('/categories/:id', (req, res) => {
   const body = parse(categorySchema, req.body, res);
   if (!body) return;
+  const current = db.prepare('SELECT type FROM categories WHERE id = ? AND user_id = ?').get(Number(req.params.id), uid(req)) as any;
+  if (current && current.type !== body.type) {
+    return res.status(400).json({ error: 'Não é possível mudar o tipo de uma categoria; crie uma nova' });
+  }
   const r = db.prepare('UPDATE categories SET name = ?, type = ?, color = ? WHERE id = ? AND user_id = ?').run(body.name, body.type, body.color, Number(req.params.id), uid(req));
   if (!r.changes) return res.status(404).json({ error: 'Categoria não encontrada' });
   res.json({ id: Number(req.params.id), ...body });
@@ -95,15 +99,15 @@ router.delete('/categories/:id', (req, res) => {
 
 const txSchema = z.object({
   type: z.enum(['income', 'expense']),
-  amount: z.number().positive(),
-  description: z.string().trim().min(1),
-  date: z.string().regex(dateRe),
+  amount: moneySchema,
+  description: z.string().trim().min(1).max(200),
+  date: dateSchema,
   categoryId: z.number().int().nullable().optional(),
   accountId: z.number().int(),
 });
 
-const validTx = (userId: number, b: { categoryId?: number | null; accountId: number }, res: import('express').Response) =>
-  ensureCategory(userId, b.categoryId, res) && ensureAccount(userId, b.accountId, res);
+const validTx = (userId: number, b: { type: 'income' | 'expense'; categoryId?: number | null; accountId: number }, res: import('express').Response) =>
+  ensureCategory(userId, b.categoryId, b.type, res) && ensureAccount(userId, b.accountId, res);
 
 function listTransactions(userId: number, q: Record<string, unknown>) {
   const where = ['t.user_id = ?'];
@@ -144,13 +148,14 @@ router.get('/transactions', (req, res) => {
 
 router.get('/transactions/export', (req, res) => {
   const rows = listTransactions(uid(req), req.query);
-  const esc = (s: unknown) => `"${String(s ?? '').replace(/"/g, '""')}"`;
+  // Texto que começa com = + - @ seria executado como fórmula pelo Excel: o apóstrofo neutraliza.
+  const esc = (s: unknown) => `"${String(s ?? '').replace(/^[=+\-@\t\r]/, "'$&").replace(/"/g, '""')}"`;
   const lines = [
     'data;tipo;descricao;categoria;conta;valor',
     ...rows.map((r) => [r.date, r.type === 'income' ? 'entrada' : 'saida', esc(r.description), esc(r.categoryName), esc(r.accountName), r.amount.toFixed(2).replace('.', ',')].join(';')),
   ];
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-  res.setHeader('Content-Disposition', `attachment; filename="transacoes-${req.query.month ?? 'todas'}.csv"`);
+  res.setHeader('Content-Disposition', `attachment; filename="transacoes-${typeof req.query.month === 'string' && monthRe.test(req.query.month) ? req.query.month : 'todas'}.csv"`);
   res.send('﻿' + lines.join('\r\n'));
 });
 
@@ -218,7 +223,7 @@ router.get('/recurrences', (req, res) => {
 
 const recurrenceSchema = txSchema.extend({
   frequency: z.enum(['weekly', 'monthly', 'yearly']),
-  endDate: z.string().regex(dateRe).nullable().optional(),
+  endDate: dateSchema.nullable().optional(),
 });
 
 router.post('/recurrences', (req, res) => {
@@ -235,10 +240,10 @@ router.post('/recurrences', (req, res) => {
 
 // Frequência e data inicial são fixas; alterações valem para as próximas ocorrências.
 const recurrenceUpdateSchema = z.object({
-  amount: z.number().positive(),
-  description: z.string().trim().min(1),
+  amount: moneySchema,
+  description: z.string().trim().min(1).max(200),
   categoryId: z.number().int().nullable().optional(),
-  endDate: z.string().regex(dateRe).nullable().optional(),
+  endDate: dateSchema.nullable().optional(),
   active: z.boolean(),
   accountId: z.number().int(),
 });
@@ -248,7 +253,7 @@ router.put('/recurrences/:id', (req, res) => {
   const current = getRecurrence(userId, Number(req.params.id));
   if (!current) return res.status(404).json({ error: 'Recorrência não encontrada' });
   const body = parse(recurrenceUpdateSchema, req.body, res);
-  if (!body || !validTx(userId, body, res)) return;
+  if (!body || !validTx(userId, { ...body, type: current.type }, res)) return;
 
   // Ao reativar, pula as ocorrências que ficaram para trás durante a pausa.
   let generated = Number(current.generated);
@@ -297,8 +302,8 @@ router.get('/budgets', (req, res) => {
 });
 
 router.put('/budgets', (req, res) => {
-  const body = parse(z.object({ categoryId: z.number().int(), month: z.string().regex(monthRe), limit: z.number().positive() }), req.body, res);
-  if (!body || !ensureCategory(uid(req), body.categoryId, res)) return;
+  const body = parse(z.object({ categoryId: z.number().int(), month: z.string().regex(monthRe), limit: moneySchema }), req.body, res);
+  if (!body || !ensureCategory(uid(req), body.categoryId, 'expense', res)) return;
   db.prepare(`
     INSERT INTO budgets (user_id, category_id, month, limit_cents) VALUES (?, ?, ?, ?)
     ON CONFLICT (user_id, category_id, month) DO UPDATE SET limit_cents = excluded.limit_cents

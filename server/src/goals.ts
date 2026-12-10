@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { db, toCents, fromCents, todayISO } from './db.ts';
-import { uid, parse, ensureAccount, dateRe, addDays, addMonths, dayIn } from './util.ts';
+import { uid, parse, ensureAccount, dateSchema, moneySchema, addDays, addMonths, dayIn } from './util.ts';
 
 export const goalsRouter = Router();
 
@@ -102,8 +102,8 @@ function loadGoals(userId: number, id?: number) {
 
 const goalSchema = z.object({
   name: z.string().trim().min(1).max(80),
-  target: z.number().positive(),
-  targetDate: z.string().regex(dateRe).nullable().optional(),
+  target: moneySchema,
+  targetDate: dateSchema.nullable().optional(),
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/).default('#5b4cf0'),
   icon: z.enum(GOAL_ICONS).default('piggy'),
   accountId: z.number().int().nullable().optional(),
@@ -166,8 +166,8 @@ goalsRouter.get('/goals/:id/contributions', (req, res) => {
 });
 
 const contributionSchema = z.object({
-  amount: z.number().refine((v) => v !== 0, 'O valor não pode ser zero'), // negativo = retirada
-  date: z.string().regex(dateRe),
+  amount: z.number().min(-1_000_000_000).max(1_000_000_000).refine((v) => toCents(v) !== 0, 'O valor não pode ser zero'), // negativo = retirada
+  date: dateSchema,
   note: z.string().trim().max(200).default(''),
   // Se informado, registra também a transferência real entre a conta e a conta da meta.
   fromAccountId: z.number().int().nullable().optional(),
@@ -220,6 +220,10 @@ goalsRouter.delete('/goals/:id/contributions/:cid', (req, res) => {
   if (!goal) return res.status(404).json({ error: 'Meta não encontrada' });
   const c = db.prepare('SELECT * FROM goal_contributions WHERE id = ? AND goal_id = ?').get(Number(req.params.cid), goal.id) as any;
   if (!c) return res.status(404).json({ error: 'Aporte não encontrado' });
+  const { saved } = db.prepare('SELECT COALESCE(SUM(amount_cents), 0) AS saved FROM goal_contributions WHERE goal_id = ?').get(goal.id) as any;
+  if (Number(saved) - Number(c.amount_cents) < 0) {
+    return res.status(400).json({ error: 'Exclua antes as retiradas: sem este aporte a meta ficaria negativa' });
+  }
   db.exec('BEGIN');
   try {
     db.prepare('DELETE FROM goal_contributions WHERE id = ?').run(c.id);

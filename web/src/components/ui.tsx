@@ -22,6 +22,18 @@ export function Brand() {
   );
 }
 
+/** Fecha o modal com a tecla Esc. */
+export function useEscape(onClose: () => void) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      // Com um diálogo de confirmação por cima, o Esc fecha só o diálogo.
+      if (e.key === 'Escape' && !document.querySelector('[role="alertdialog"]')) onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+}
+
 /* ───────────── layout ───────────── */
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
