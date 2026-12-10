@@ -117,3 +117,58 @@ describe('cartão de crédito', () => {
     assert.equal((await call('GET', `/accounts/${card.id}/invoice?month=2026-04`)).data.total, 25);
   });
 });
+
+describe('recorrências', () => {
+  test('lança as ocorrências vencidas, mantendo o dia 31 nos meses que o têm', async () => {
+    const r = await call('POST', '/recurrences', tx({ description: 'Aluguel', date: '2025-01-31', frequency: 'monthly', endDate: '2025-04-30' }));
+    assert.equal(r.status, 201);
+    const dates: string[] = [];
+    for (const month of ['2025-01', '2025-02', '2025-03', '2025-04']) {
+      const list = (await call('GET', `/transactions?month=${month}&q=Aluguel`)).data;
+      dates.push(...list.map((t: { date: string }) => t.date));
+    }
+    assert.deepEqual(dates, ['2025-01-31', '2025-02-28', '2025-03-31', '2025-04-30']);
+  });
+
+  test('não recria uma ocorrência excluída', async () => {
+    const [feb] = (await call('GET', '/transactions?month=2025-02&q=Aluguel')).data;
+    await call('DELETE', `/transactions/${feb.id}`);
+    assert.equal((await call('GET', '/transactions?month=2025-02&q=Aluguel')).data.length, 0);
+  });
+});
+
+describe('importação de extrato', () => {
+  const content = 'data;descricao;valor\n05/05/2025;Padaria;-12,50';
+
+  test('não duplica na segunda importação e permite desfazer', async () => {
+    const preview = (await call('POST', '/import/preview', { accountId, content })).data;
+    assert.equal(preview.rows[0].status, 'new');
+    const rows = preview.rows.map((r: any) => ({ date: r.date, description: r.description, amount: r.amount, type: r.type, categoryId: r.categoryId, externalId: r.externalId }));
+    const first = (await call('POST', '/import/commit', { accountId, format: 'csv', rows })).data;
+    assert.equal(first.inserted, 1);
+    assert.equal((await call('POST', '/import/preview', { accountId, content })).data.rows[0].status, 'duplicate');
+    assert.equal((await call('DELETE', `/imports/${first.importId}`)).data.removed, 1);
+  });
+});
+
+// Fica por último: troca a senha e apaga o usuário usado nos testes acima.
+describe('minha conta', () => {
+  test('troca de senha exige a atual e encerra as sessões antigas', async () => {
+    assert.equal((await call('PUT', '/me/password', { currentPassword: 'errada', newPassword: 'novasenha' })).status, 400);
+    const old = token;
+    const r = await call('PUT', '/me/password', { currentPassword: '123456', newPassword: 'novasenha' });
+    assert.equal(r.status, 200);
+    assert.equal((await call('GET', '/me')).status, 401);
+    token = r.data.token;
+    assert.notEqual(token, old);
+    assert.equal((await call('GET', '/me')).status, 200);
+  });
+
+  test('excluir a conta apaga os dados e invalida o token', async () => {
+    assert.equal((await call('DELETE', '/me', { password: 'errada' })).status, 400);
+    assert.equal((await call('DELETE', '/me', { password: 'novasenha' })).status, 204);
+    assert.equal((await call('GET', '/transactions')).status, 401);
+    token = '';
+    assert.equal((await call('POST', '/auth/login', { email: 'teste@teste.com', password: 'novasenha' })).status, 401);
+  });
+});

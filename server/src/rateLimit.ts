@@ -13,7 +13,7 @@ export function rateLimit({ windowMs, max }: { windowMs: number; max: number }) 
   }, windowMs).unref();
 
   return (req: Request, res: Response, next: NextFunction) => {
-    if (req.method !== 'POST') return next();
+    if (req.method === 'GET' || req.method === 'OPTIONS') return next();
     const ip = req.ip ?? 'unknown';
     const now = Date.now();
     const h = hits.get(ip);

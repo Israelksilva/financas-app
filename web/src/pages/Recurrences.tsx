@@ -58,27 +58,27 @@ export default function RecurrencesPage() {
             action={<button className="btn primary" onClick={() => setCreating(true)}><Plus size={16} />Nova recorrência</button>}
           />
         ) : (
-          <table>
+          <table className="cards-sm">
             <thead>
               <tr><th>Descrição</th><th>Categoria</th><th>Frequência</th><th>Próxima</th><th className="right">Valor</th><th /></tr>
             </thead>
             <tbody>
               {items.map((r) => (
                 <tr key={r.id} className={r.active ? '' : 'paused'}>
-                  <td style={{ fontWeight: 500 }}>
+                  <td className="c-desc" style={{ fontWeight: 500 }}>
                     {r.description}
                     {!r.active && <span className="badge" style={{ marginLeft: 8 }}><Pause size={10} />pausada</span>}
                     {!r.nextDate && <span className="badge" style={{ marginLeft: 8 }}>encerrada</span>}
                   </td>
-                  <td>
+                  <td className="c-cat">
                     {r.categoryName
                       ? <span className="pill"><span className="dot" style={{ background: r.categoryColor ?? undefined }} />{r.categoryName}</span>
                       : <span className="muted">—</span>}
                   </td>
-                  <td>{FREQUENCY_LABEL[r.frequency]}<div className="muted small">{r.accountName}{r.endDate && ` · até ${dateBR(r.endDate)}`}</div></td>
-                  <td className="num">{r.active && r.nextDate ? dateBR(r.nextDate) : <span className="muted">—</span>}</td>
-                  <td className={`right num amount ${r.type === 'income' ? 'in' : ''}`}>{r.type === 'income' ? '+' : '−'} {money(r.amount)}</td>
-                  <td className="right actions">
+                  <td className="c-date">{FREQUENCY_LABEL[r.frequency]}<div className="muted small">{r.accountName}{r.endDate && ` · até ${dateBR(r.endDate)}`}</div></td>
+                  <td className="num c-next">{r.active && r.nextDate ? <><span className="only-sm muted">Próxima: </span>{dateBR(r.nextDate)}</> : <span className="muted">—</span>}</td>
+                  <td className={`right num amount c-value ${r.type === 'income' ? 'in' : ''}`}>{r.type === 'income' ? '+' : '−'} {money(r.amount)}</td>
+                  <td className="right actions c-actions">
                     <button className="btn subtle sm icon" onClick={() => setEditing(r)} aria-label="Editar" title="Editar"><Pencil size={15} /></button>
                     {r.nextDate && (
                       <button className="btn subtle sm icon" onClick={() => toggle(r)} aria-label={r.active ? 'Pausar' : 'Retomar'} title={r.active ? 'Pausar' : 'Retomar'}>

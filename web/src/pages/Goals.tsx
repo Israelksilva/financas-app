@@ -151,13 +151,13 @@ function Ring({ percent, color, size = 84 }: { percent: number; color: string; s
 }
 
 function GoalTip({ g }: { g: Goal }) {
-  if (g.status === 'completed') return <><Trophy size={14} />Objetivo alcançado. Parabéns!</>;
-  if (g.status === 'overdue') return <><AlertCircle size={14} />O prazo passou. Faltam {money(g.remaining)}; ajuste o prazo ou continue guardando.</>;
+  if (g.status === 'completed') return <><Trophy size={14} /><span>Objetivo alcançado. Parabéns!</span></>;
+  if (g.status === 'overdue') return <><AlertCircle size={14} /><span>O prazo passou. Faltam {money(g.remaining)}; ajuste o prazo ou continue guardando.</span></>;
   if (g.monthlyNeeded != null) {
-    return <><CalendarClock size={14} />Guarde <strong className="num">{money(g.monthlyNeeded)}/mês</strong> para chegar em {shortMonth(g.targetDate!)}</>;
+    return <><CalendarClock size={14} /><span>Guarde <strong className="num">{money(g.monthlyNeeded)}/mês</strong> para chegar em {shortMonth(g.targetDate!)}</span></>;
   }
-  if (g.projectedDate) return <><TrendingUp size={14} />No ritmo atual, você chega lá em <strong>{shortMonth(g.projectedDate)}</strong></>;
-  return <><Flag size={14} />Faça o primeiro aporte para ver a previsão</>;
+  if (g.projectedDate) return <><TrendingUp size={14} /><span>No ritmo atual, você chega lá em <strong>{shortMonth(g.projectedDate)}</strong></span></>;
+  return <><Flag size={14} /><span>Faça o primeiro aporte para ver a previsão</span></>;
 }
 
 function GoalCard({ goal: g, selected, onSelect, onEdit, onContribute }: {

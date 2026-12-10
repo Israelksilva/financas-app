@@ -206,7 +206,7 @@ label { display: grid; gap: 6px; font-size: 13px; font-weight: 500; color: var(-
 
 .main { min-width: 0; display: flex; flex-direction: column; }
 .mobile-bar { display: none; }
-.page { width: 100%; max-width: 1240px; margin: 0 auto; padding: 28px 32px 56px; display: grid; gap: 20px; align-content: start; }
+.page { width: 100%; max-width: 1240px; margin: 0 auto; padding: 28px 32px 56px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-content: start; }
 .page-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .page-header h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.025em; }
 .page-header p { margin: 4px 0 0; color: var(--muted); }
@@ -221,7 +221,7 @@ label { display: grid; gap: 6px; font-size: 13px; font-weight: 500; color: var(-
 .overlay-nav { display: none; }
 
 /* ───────────── KPIs ───────────── */
-.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 16px; }
 .stat { display: grid; gap: 10px; position: relative; overflow: hidden; }
 .stat-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .stat-label { color: var(--text-2); font-weight: 500; font-size: 13px; }
@@ -421,7 +421,7 @@ label.check { display: flex; align-items: center; gap: 9px; color: var(--text); 
 .field-icon input { width: 100%; padding-left: 38px; }
 
 /* ───────────── contas ───────────── */
-.accounts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.accounts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 16px; }
 .account-tile { display: grid; gap: 10px; align-content: start; position: relative; overflow: hidden; transition: box-shadow .15s, transform .15s, border-color .15s; }
 .account-tile::before { content: ''; position: absolute; inset: 0 0 auto; height: 3px; background: var(--accent, var(--brand)); }
 .account-tile.clickable { cursor: pointer; }
@@ -455,7 +455,7 @@ label.check { display: flex; align-items: center; gap: 9px; color: var(--text); 
 .swatches button.on { box-shadow: 0 0 0 2px var(--text); }
 
 /* ───────────── metas ───────────── */
-.goals-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 16px; }
+.goals-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(310px, 100%), 1fr)); gap: 16px; }
 .goal-card { display: grid; gap: 14px; align-content: start; cursor: pointer; position: relative; overflow: hidden; transition: box-shadow .15s, transform .15s, border-color .15s; }
 .goal-card::before { content: ''; position: absolute; inset: 0 0 auto; height: 3px; background: var(--accent); }
 .goal-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
@@ -556,3 +556,45 @@ details.card summary { cursor: pointer; font-weight: 550; }
 .cat-edit { display: flex; align-items: center; gap: 6px; width: 100%; }
 .cat-edit input:not([type='color']) { flex: 1; padding: 5px 10px; }
 .cat-edit input[type='color'] { height: 32px; width: 36px; }
+
+/* ───────────── celular ───────────── */
+.only-sm { display: none; }
+
+/* Em telas de toque não existe "passar o mouse": os botões ficam sempre visíveis. */
+@media (hover: none) {
+  .actions, .cat-list li .btn { opacity: 1; }
+}
+
+/* Tabelas viram cartões, para o valor e os botões não ficarem fora da tela. */
+@media (max-width: 640px) {
+  .only-sm { display: inline; }
+  table.cards-sm, table.cards-sm tbody, table.cards-sm tfoot { display: block; }
+  table.cards-sm thead { display: none; }
+  table.cards-sm tbody tr {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center;
+    padding: 12px 14px; border-bottom: 1px solid var(--border);
+    grid-template-areas: 'desc value' 'cat date' 'next actions';
+  }
+  table.cards-sm td { padding: 0; border: 0; }
+  table.cards-sm .c-desc { grid-area: desc; overflow-wrap: anywhere; }
+  table.cards-sm .c-value { grid-area: value; }
+  table.cards-sm .c-cat { grid-area: cat; }
+  table.cards-sm .c-date { grid-area: date; text-align: right; }
+  table.cards-sm .c-next { grid-area: next; }
+  table.cards-sm .c-actions { grid-area: actions; }
+  table.cards-sm tfoot tr { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; padding: 12px 14px; }
+  table.cards-sm tfoot td:empty, table.cards-sm tfoot .hide-sm { display: none; }
+}
+
+@media (max-width: 640px) {
+  .transfer-list { grid-template-columns: minmax(0, 1fr); }
+  .transfer-list .grow .chip { flex-wrap: wrap; white-space: normal; }
+  .goal-amounts, .goal-actions { flex-wrap: wrap; }
+  .goal-tip { flex-wrap: wrap; }
+}
+.goals-grid > * { min-width: 0; }
+.goal-card { grid-template-columns: minmax(0, 1fr); }
+
+.stack { display: grid; gap: 12px; }
+.stack .btn { justify-self: start; }
+.goal-amounts { flex-wrap: wrap; } /* o percentual desce em vez de ser cortado */

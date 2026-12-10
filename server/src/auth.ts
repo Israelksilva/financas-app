@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken';
 import type { Request, Response, NextFunction } from 'express';
+import { db } from './db.ts';
 
 const DEV_SECRET = 'dev-secret-troque-em-producao';
 const SECRET = process.env.JWT_SECRET ?? DEV_SECRET;
@@ -10,8 +11,8 @@ if (process.env.NODE_ENV === 'production' && (SECRET === DEV_SECRET || SECRET.le
   process.exit(1);
 }
 
-export function signToken(userId: number) {
-  return jwt.sign({ sub: String(userId) }, SECRET, { expiresIn: '7d' });
+export function signToken(userId: number, version = 0) {
+  return jwt.sign({ sub: String(userId), ver: version }, SECRET, { expiresIn: '7d' });
 }
 
 export interface AuthRequest extends Request {
@@ -23,10 +24,13 @@ export function requireAuth(req: Request, res: Response, next: NextFunction) {
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;
   if (!token) return res.status(401).json({ error: 'Não autenticado' });
   try {
-    const payload = jwt.verify(token, SECRET) as { sub: string };
+    const payload = jwt.verify(token, SECRET) as { sub: string; ver?: number };
+    // Conta excluída ou senha trocada: o token antigo deixa de valer.
+    const user = db.prepare('SELECT token_version FROM users WHERE id = ?').get(Number(payload.sub)) as { token_version: number } | undefined;
+    if (!user || user.token_version !== (payload.ver ?? 0)) throw new Error('sessão encerrada');
     (req as AuthRequest).userId = Number(payload.sub);
-    next();
   } catch {
-    res.status(401).json({ error: 'Token inválido ou expirado' });
+    return res.status(401).json({ error: 'Token inválido ou expirado' });
   }
+  next();
 }

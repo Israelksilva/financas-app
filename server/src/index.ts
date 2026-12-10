@@ -37,6 +37,7 @@ app.get('/api/health', (_req, res) => {
   }
 });
 app.use('/api/auth', rateLimit({ windowMs: 15 * 60_000, max: 20 })); // contra força bruta no login
+app.use('/api/me', rateLimit({ windowMs: 15 * 60_000, max: 20 })); // senha atual também é alvo de força bruta
 app.use('/api', router);
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Rota não encontrada' }));
 

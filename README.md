@@ -6,6 +6,12 @@
 
 Para atualizar a demonstração: `npm run build -w web -- --mode demo` e publique `web/dist` na branch `gh-pages`.
 
+| Visão geral | Metas |
+|---|---|
+| ![Visão geral](docs/visao-geral.png) | ![Metas de economia](docs/metas.png) |
+
+<img src="docs/celular.png" alt="Transações no celular" width="260">
+
 **Stack:** React + TypeScript + Vite + Recharts (web) · Node 22.18+ + Express + SQLite nativo (`node:sqlite`) (API) · JWT.
 Sem dependências nativas para compilar. O TypeScript do servidor roda direto no Node, sem etapa de build. Docker é opcional.
 
@@ -22,7 +28,7 @@ Usuário demo (criado pelo seed): `demo@demo.com` / `demo123`
 ## Testes
 
 ```bash
-npm test           # testes de ponta a ponta da API (node:test, banco temporário)
+npm test           # API de ponta a ponta e leitura de extratos (node:test, banco temporário)
 npm run typecheck  # checagem de tipos do servidor
 ```
 
@@ -47,7 +53,7 @@ server/src
 web/src
   api.ts      cliente HTTP tipado
   App.tsx     shell, abas e seletor de mês
-  pages/      Login, Dashboard, Transactions, Accounts, Import, Recurrences, Categories
+  pages/      Login, Dashboard, Transactions, Accounts, Goals, Import, Recurrences, Categories, Profile
   components/ TransactionModal
 Dockerfile, docker-compose.yml, fly.toml, .env.example   deploy
 ```
@@ -61,6 +67,8 @@ Valores são gravados em **centavos** (inteiros) no banco e expostos em reais na
 | POST | `/api/auth/register` | `{name, email, password}` → `{token, user}` (cria categorias padrão) |
 | POST | `/api/auth/login` | `{email, password}` → `{token, user}` |
 | GET | `/api/me` | usuário logado |
+| PUT | `/api/me/password` | `{currentPassword, newPassword}` → `{token}`; encerra as outras sessões |
+| DELETE | `/api/me` | `{password}`: apaga a conta e todos os dados |
 | GET/POST | `/api/categories` | listar / criar `{name, type, color}` |
 | PUT/DELETE | `/api/categories/:id` | editar / excluir |
 | GET | `/api/transactions?month=YYYY-MM&type=&categoryId=&q=` | listar com filtros |
@@ -160,7 +168,7 @@ Em produção, um único processo Node serve a API em `/api` e o front compilado
 
 **O que vem ligado em produção:**
 - Cabeçalhos de segurança: CSP, `X-Frame-Options` e `nosniff`.
-- Limite de 20 tentativas a cada 15 minutos por IP no login e no cadastro.
+- Limite de 20 tentativas a cada 15 minutos por IP no login, no cadastro e nas ações que pedem a senha.
 - Recusa de subir sem um `JWT_SECRET` forte.
 - `/api/health` checando o banco.
 - Encerramento limpo no `SIGTERM`: termina as requisições e fecha o SQLite.
