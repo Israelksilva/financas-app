@@ -5,7 +5,7 @@ import {
   AlertCircle, AlertTriangle, ArrowLeftRight, ArrowRight, Check, ChevronDown, ChevronUp, CreditCard, Landmark, Pencil,
   PiggyBank, Plus, Receipt, Trash2, TrendingUp, Wallet, X,
 } from 'lucide-react';
-import { CardHead, EmptyState, MonthPicker, Skeleton, StatCard, useFeedback } from '../components/ui';
+import { CardHead, EmptyState, MonthPicker, Skeleton, StatCard, useFeedback, useEscape } from '../components/ui';
 
 const round2 = (v: number) => Math.round(v * 100) / 100;
 
@@ -226,6 +226,7 @@ function KindIcon({ kind }: { kind: AccountKind }) {
 }
 
 function AccountModal({ initial, onClose, onSaved }: { initial: Account | null; onClose: () => void; onSaved: (msg: string) => void }) {
+  useEscape(onClose);
   const { confirm } = useFeedback();
   const [form, setForm] = useState({
     name: initial?.name ?? '',
@@ -314,6 +315,7 @@ function AccountModal({ initial, onClose, onSaved }: { initial: Account | null; 
 function TransferModal({ accounts, initial, onClose, onSaved }: {
   accounts: Account[]; initial: Partial<TransferInput>; onClose: () => void; onSaved: () => void;
 }) {
+  useEscape(onClose);
   const sources = accounts.filter((a) => a.kind !== 'credit_card');
   const [fromAccountId, setFrom] = useState<number>(initial.fromAccountId ?? sources[0]?.id ?? accounts[0]?.id);
   const [toAccountId, setTo] = useState<number>(initial.toAccountId ?? accounts.find((a) => a.id !== fromAccountId)?.id ?? 0);

@@ -1,16 +1,18 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { ArrowLeftRight, FileUp, LayoutDashboard, LogOut, Menu, Repeat, Tags, Target, Wallet, type LucideIcon } from 'lucide-react';
 import { api, getToken, setToken, setUnauthorizedHandler, type User } from './api';
 import { currentMonth } from './format';
-import { Brand, MonthPicker, PageHeader } from './components/ui';
+import { Brand, MonthPicker, PageHeader, Skeleton } from './components/ui';
 import Login from './pages/Login';
-import DashboardPage from './pages/Dashboard';
-import TransactionsPage from './pages/Transactions';
-import CategoriesPage from './pages/Categories';
-import RecurrencesPage from './pages/Recurrences';
-import AccountsPage from './pages/Accounts';
-import ImportPage from './pages/Import';
-import GoalsPage from './pages/Goals';
+
+// Cada tela é baixada só quando aberta (os gráficos pesam e não são usados no login).
+const DashboardPage = lazy(() => import('./pages/Dashboard'));
+const TransactionsPage = lazy(() => import('./pages/Transactions'));
+const CategoriesPage = lazy(() => import('./pages/Categories'));
+const RecurrencesPage = lazy(() => import('./pages/Recurrences'));
+const AccountsPage = lazy(() => import('./pages/Accounts'));
+const ImportPage = lazy(() => import('./pages/Import'));
+const GoalsPage = lazy(() => import('./pages/Goals'));
 
 type Tab = 'dashboard' | 'transactions' | 'accounts' | 'import' | 'recurrences' | 'categories' | 'goals';
 
@@ -32,14 +34,30 @@ const NAV: { section: string; items: Tab[] }[] = [
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join('');
 
+// A tela aberta fica no endereço (#/metas…): recarregar e o botão voltar funcionam.
+const SLUGS: Record<Tab, string> = {
+  dashboard: '', transactions: 'transacoes', accounts: 'contas', goals: 'metas',
+  categories: 'orcamentos', recurrences: 'recorrentes', import: 'importar',
+};
+const tabFromHash = (): Tab => {
+  const slug = window.location.hash.replace(/^#\/?/, '');
+  return (Object.keys(SLUGS) as Tab[]).find((t) => SLUGS[t] === slug) ?? 'dashboard';
+};
+
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(!!getToken());
-  const [tab, setTab] = useState<Tab>('dashboard');
+  const [tab, setTab] = useState<Tab>(tabFromHash);
   const [month, setMonth] = useState(currentMonth());
   const [navOpen, setNavOpen] = useState(false);
 
-  const logout = () => { setToken(null); setUser(null); };
+  const logout = () => { setToken(null); setUser(null); window.location.hash = ''; };
+
+  useEffect(() => {
+    const onHashChange = () => { setTab(tabFromHash()); setNavOpen(false); };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
 
   useEffect(() => {
     setUnauthorizedHandler(logout);
@@ -53,7 +71,7 @@ export default function App() {
   if (!user) return <Login onAuth={(token, u) => { setToken(token); setUser(u); }} />;
 
   const page = PAGES[tab];
-  const go = (t: Tab) => { setTab(t); setNavOpen(false); window.scrollTo({ top: 0 }); };
+  const go = (t: Tab) => { window.location.hash = `/${SLUGS[t]}`; setTab(t); setNavOpen(false); window.scrollTo({ top: 0 }); };
 
   return (
     <div className={`app ${navOpen ? 'nav-open' : ''}`}>
@@ -99,13 +117,15 @@ export default function App() {
             subtitle={page.subtitle}
             actions={page.monthly ? <MonthPicker month={month} onChange={setMonth} /> : undefined}
           />
-          {tab === 'dashboard' && <DashboardPage month={month} onNavigate={go} />}
-          {tab === 'transactions' && <TransactionsPage month={month} />}
-          {tab === 'accounts' && <AccountsPage />}
-          {tab === 'import' && <ImportPage />}
-          {tab === 'goals' && <GoalsPage />}
-        {tab === 'recurrences' && <RecurrencesPage />}
-          {tab === 'categories' && <CategoriesPage month={month} />}
+          <Suspense fallback={<Skeleton h={320} />}>
+            {tab === 'dashboard' && <DashboardPage month={month} onNavigate={go} />}
+            {tab === 'transactions' && <TransactionsPage month={month} />}
+            {tab === 'accounts' && <AccountsPage />}
+            {tab === 'import' && <ImportPage />}
+            {tab === 'goals' && <GoalsPage />}
+            {tab === 'recurrences' && <RecurrencesPage />}
+            {tab === 'categories' && <CategoriesPage month={month} />}
+          </Suspense>
         </main>
       </div>
     </div>

@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { db, toCents } from './db.ts';
-import { uid, parse, ensureAccount, dateRe, addDays } from './util.ts';
+import { uid, parse, ensureAccount, dateSchema, moneySchema, addDays } from './util.ts';
 import {
   looksLikeOfx, parseOfx, parseCsv, buildCategorySuggester, isCardPayment, normalizeDescription,
   type ParsedRow, type CsvMapping,
@@ -129,9 +129,9 @@ const commitSchema = z.object({
   fileName: z.string().default('extrato'),
   format: z.enum(['ofx', 'csv']),
   rows: z.array(z.object({
-    date: z.string().regex(dateRe),
+    date: dateSchema,
     description: z.string().trim().min(1).max(200),
-    amount: z.number().positive(),
+    amount: moneySchema,
     type: z.enum(['income', 'expense']),
     categoryId: z.number().int().nullable(),
     externalId: z.string().max(300).nullable(),
@@ -143,8 +143,8 @@ importsRouter.post('/import/commit', (req, res) => {
   const b = parse(commitSchema, req.body, res);
   if (!b || !ensureAccount(userId, b.accountId, res)) return;
 
-  const validCats = new Set((db.prepare('SELECT id FROM categories WHERE user_id = ?').all(userId) as any[]).map((c) => c.id));
-  if (b.rows.some((r) => r.categoryId !== null && !validCats.has(r.categoryId))) {
+  const catType = new Map((db.prepare('SELECT id, type FROM categories WHERE user_id = ?').all(userId) as any[]).map((c) => [c.id, c.type]));
+  if (b.rows.some((r) => r.categoryId !== null && catType.get(r.categoryId) !== r.type)) {
     return res.status(400).json({ error: 'Categoria inválida' });
   }
   const exists = db.prepare('SELECT 1 FROM transactions WHERE account_id = ? AND external_id = ?');

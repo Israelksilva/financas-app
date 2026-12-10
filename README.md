@@ -1,5 +1,7 @@
 # Finanças — controle financeiro full stack
 
+[![CI](https://github.com/Israelksilva/financas-app/actions/workflows/ci.yml/badge.svg)](https://github.com/Israelksilva/financas-app/actions/workflows/ci.yml)
+
 **Demonstração:** https://israelksilva.github.io/financas-app/ (roda no navegador, sem servidor; os dados ficam só no seu aparelho).
 
 Para atualizar a demonstração: `npm run build -w web -- --mode demo` e publique `web/dist` na branch `gh-pages`.
@@ -16,6 +18,15 @@ npm run dev    # API em :3333, web em http://localhost:5173
 ```
 
 Usuário demo (criado pelo seed): `demo@demo.com` / `demo123`
+
+## Testes
+
+```bash
+npm test           # testes de ponta a ponta da API (node:test, banco temporário)
+npm run typecheck  # checagem de tipos do servidor
+```
+
+O GitHub Actions roda os dois, mais o build do front, a cada push e pull request.
 
 ## Estrutura
 

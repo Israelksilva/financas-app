@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { api, type Account, type Contribution, type Goal, type GoalIcon, type GoalStatus } from '../api';
 import { dateBR, money, monthLabel, parseMoney, today } from '../format';
-import { CardHead, EmptyState, Skeleton, StatCard, useFeedback } from '../components/ui';
+import { CardHead, EmptyState, Skeleton, StatCard, useFeedback, useEscape } from '../components/ui';
 
 const ICONS: Record<GoalIcon, LucideIcon> = {
   piggy: PiggyBank, shield: Shield, plane: Plane, home: Home, car: Car,
@@ -311,6 +311,7 @@ function SavedTooltip({ active, payload, target }: any) {
 function GoalModal({ initial, accounts, onClose, onSaved }: {
   initial: Goal | null; accounts: Account[]; onClose: () => void; onSaved: (msg: string, deletedId?: number) => void;
 }) {
+  useEscape(onClose);
   const { confirm } = useFeedback();
   const [name, setName] = useState(initial?.name ?? '');
   const [target, setTarget] = useState(initial ? initial.target.toFixed(2).replace('.', ',') : '');
@@ -409,6 +410,7 @@ function GoalModal({ initial, accounts, onClose, onSaved }: {
 function ContributionModal({ goal: g, withdraw: initialWithdraw, accounts, onClose, onSaved }: {
   goal: Goal; withdraw: boolean; accounts: Account[]; onClose: () => void; onSaved: (g: Goal) => void;
 }) {
+  useEscape(onClose);
   const [withdraw, setWithdraw] = useState(initialWithdraw);
   const suggested = !initialWithdraw && g.monthlyNeeded ? g.monthlyNeeded : null;
   const [amount, setAmount] = useState(suggested ? suggested.toFixed(2).replace('.', ',') : '');

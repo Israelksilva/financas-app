@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Plus, Tags, Target, Trash2, X } from 'lucide-react';
+import { Check, Pencil, Plus, Tags, Target, Trash2, X } from 'lucide-react';
 import { api, type Budget, type Category, type TxType } from '../api';
 import { money, monthLabel, parseMoney } from '../format';
 import { CardHead, EmptyState, useFeedback } from '../components/ui';
@@ -11,6 +11,8 @@ export default function CategoriesPage({ month }: { month: string }) {
 
   const [newCat, setNewCat] = useState<{ name: string; type: TxType; color: string }>({ name: '', type: 'expense', color: '#0ea5e9' });
   const [newBudget, setNewBudget] = useState<{ categoryId: number | ''; limit: string }>({ categoryId: '', limit: '' });
+
+  const [editing, setEditing] = useState<Category | null>(null);
 
   const loadCats = () => api.categories().then(setCategories);
   const loadBudgets = () => api.budgets(month).then(setBudgets);
@@ -28,6 +30,14 @@ export default function CategoriesPage({ month }: { month: string }) {
     toast(`Categoria “${newCat.name}” criada`);
     setNewCat({ ...newCat, name: '' });
     await loadCats();
+  });
+
+  const saveCategory = wrap(async () => {
+    if (!editing) return;
+    await api.updateCategory(editing);
+    setEditing(null);
+    toast('Categoria atualizada');
+    await Promise.all([loadCats(), loadBudgets()]);
   });
 
   const removeCategory = (c: Category) => wrap(async () => {
@@ -113,8 +123,22 @@ export default function CategoriesPage({ month }: { month: string }) {
             <ul className="cat-list">
               {categories.filter((c) => c.type === type).map((c) => (
                 <li key={c.id}>
-                  <span className="pill"><span className="dot" style={{ background: c.color }} />{c.name}</span>
-                  <button className="btn subtle sm icon danger" onClick={() => removeCategory(c)} aria-label={`Excluir ${c.name}`} title="Excluir"><Trash2 size={15} /></button>
+                  {editing?.id === c.id ? (
+                    <form className="cat-edit" onSubmit={saveCategory} onKeyDown={(e) => e.key === 'Escape' && setEditing(null)}>
+                      <input type="color" value={editing.color} onChange={(e) => setEditing({ ...editing, color: e.target.value })} aria-label="Cor" />
+                      <input value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} required maxLength={60} autoFocus aria-label="Nome" />
+                      <button className="btn subtle sm icon" aria-label="Salvar" title="Salvar"><Check size={15} /></button>
+                      <button type="button" className="btn subtle sm icon" onClick={() => setEditing(null)} aria-label="Cancelar" title="Cancelar"><X size={15} /></button>
+                    </form>
+                  ) : (
+                    <>
+                      <span className="pill"><span className="dot" style={{ background: c.color }} />{c.name}</span>
+                      <span className="chip">
+                        <button className="btn subtle sm icon" onClick={() => setEditing(c)} aria-label={`Editar ${c.name}`} title="Editar"><Pencil size={15} /></button>
+                        <button className="btn subtle sm icon danger" onClick={() => removeCategory(c)} aria-label={`Excluir ${c.name}`} title="Excluir"><Trash2 size={15} /></button>
+                      </span>
+                    </>
+                  )}
                 </li>
               ))}
             </ul>
